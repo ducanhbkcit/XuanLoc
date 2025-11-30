@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Quản trị Dự án - TTPTQĐ Đồng Nai (CN Xuân Lộc)</title>
+    
+    <!-- 1. Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 3. Babel (Biên dịch JSX) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 4. Font Google -->
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&family=Playfair+Display:wght@400;700;900&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #0f172a;
+            color: #e2e8f0;
+            overflow: hidden; 
+        }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up { animation: fadeInUp 0.5s ease-out forwards; }
+        
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- 1. BỘ ICON SVG TỰ HÀNH (Khắc phục lỗi Import) ---
+        const Icon = ({ path, size = 20, className = "", color = "currentColor" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {path}
+            </svg>
+        );
+
+        const Icons = {
+            Map: (p) => <Icon {...p} path={<><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></>} />,
+            Users: (p) => <Icon {...p} path={<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></>} />,
+            DollarSign: (p) => <Icon {...p} path={<><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></>} />,
+            MapPin: (p) => <Icon {...p} path={<><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></>} />,
+            Activity: (p) => <Icon {...p} path={<><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></>} />,
+            Layers: (p) => <Icon {...p} path={<><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></>} />,
+            HardDrive: (p) => <Icon {...p} path={<><line x1="22" y1="12" x2="2" y2="12"></line><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path><line x1="6" y1="16" x2="6.01" y2="16"></line><line x1="10" y1="16" x2="10.01" y2="16"></line></>} />,
+            FileText: (p) => <Icon {...p} path={<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></>} />,
+            AlertTriangle: (p) => <Icon {...p} path={<><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></>} />,
+            TrendingUp: (p) => <Icon {...p} path={<><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></>} />,
+            Calendar: (p) => <Icon {...p} path={<><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></>} />,
+            ListChecks: (p) => <Icon {...p} path={<><path d="M10 6h11"></path><path d="M10 12h11"></path><path d="M10 18h11"></path><polyline points="4 6 5 7 6 6"></polyline><polyline points="4 12 5 13 6 12"></polyline><polyline points="4 18 5 19 6 18"></polyline></>} />,
+            Bot: (p) => <Icon {...p} path={<><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4"></path><line x1="8" y1="16" x2="8" y2="16"></line><line x1="16" y1="16" x2="16" y2="16"></line></>} />,
+            Building2: (p) => <Icon {...p} path={<><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"></path><path d="M10 6h4"></path><path d="M10 10h4"></path><path d="M10 14h4"></path><path d="M10 18h4"></path></>} />,
+            Hammer: (p) => <Icon {...p} path={<><path d="m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9"></path><path d="m18 15 4-4"></path><path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"></path></>} />,
+            Zap: (p) => <Icon {...p} path={<><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></>} />,
+            ExternalLink: (p) => <Icon {...p} path={<><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></>} />,
+            CheckCircle2: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></>} />,
+            Circle: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="10"></circle></>} />,
+            Clock: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></>} />,
+            Trash2: (p) => <Icon {...p} path={<><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></>} />,
+            Plus: (p) => <Icon {...p} path={<><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></>} />,
+            BarChart2: (p) => <Icon {...p} path={<><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></>} />,
+            ChevronDown: (p) => <Icon {...p} path={<><polyline points="6 9 12 15 18 9"></polyline></>} />,
+            Globe: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></>} />,
+            MessageSquare: (p) => <Icon {...p} path={<><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></>} />,
+            X: (p) => <Icon {...p} path={<><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></>} />,
+            Send: (p) => <Icon {...p} path={<><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></>} />,
+            ArrowRight: (p) => <Icon {...p} path={<><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></>} />,
+            Edit3: (p) => <Icon {...p} path={<><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></>} />
+        };
+
+        // --- 2. DỮ LIỆU CẤU HÌNH ---
+        const PROJECT_DATA = {
+            "773": {
+                id: "773",
+                name: "DỰ ÁN ĐT.773 (LONG THÀNH - CẨM MỸ - XUÂN LỘC)",
+                shortName: "ĐT.773",
+                manager: "Đ/c Nguyễn Thuận Phát",
+                role: "Phụ trách Chi nhánh Xuân Lộc",
+                overview: {
+                    investor: "Trung tâm Phát triển quỹ đất tỉnh Đồng Nai",
+                    group: "Dự án nhóm A",
+                    budget: "1.709 tỷ đồng",
+                    source: "Ngân sách tỉnh (Đấu giá QSDĐ)",
+                    scale: "Dài 39,04 km - Thu hồi 302,107 ha",
+                    impact: "1.171 hộ (TĐC dự kiến: 395 hộ)",
+                    location: "Xuân Đường, Cẩm Mỹ, Xuân Đông, Xuân Quế, Xuân Phú, Xuân Lộc, Xuân Hòa"
+                },
+                stats: { area: "302,10 ha", households: "1,171 hộ", budget: "1,709 Tỷ", deadline: "03/2027" },
+                legal: { decision: "321/QĐ-UBND (24/01/2025)", task: "218/QĐ-TTPTQĐ (24/10/2025)", plan: "KH số 149/KH-TTPTQĐ" },
+                risk: "Khu TĐC Gia Ray chưa hoàn thiện hạ tầng. Cần trình duyệt sớm đất Cao su Đồng Nai.",
+                drive: "https://drive.google.com/drive/folders/1_dDp7WqT-t2Ykbkyr9Xqh8qyPTFOHQBG?usp=drive_link",
+                scheduleChart: [
+                    { task: "Đo đạc, lập bản đồ", start: "T11/2025", end: "T12/2025", type: "active", progress: 60 },
+                    { task: "Thông báo thu hồi", start: "T12/2025", end: "T01/2026", type: "pending", progress: 0 },
+                    { task: "Kiểm đếm & Xác nhận", start: "T02/2026", end: "T03/2026", type: "pending", progress: 0 },
+                    { task: "Lập & Duyệt PA", start: "T04/2026", end: "T10/2026", type: "pending", progress: 0 },
+                    { task: "Chi trả & Bàn giao", start: "T05/2026", end: "T01/2027", type: "pending", progress: 0 },
+                    { task: "QĐ Thu hồi đất", start: "T06/2026", end: "T12/2026", type: "pending", progress: 0 }
+                ]
+            },
+            "770B": {
+                id: "770B",
+                name: "DỰ ÁN ĐT.770B (ĐOẠN QUA XÃ XUÂN BẮC)",
+                shortName: "ĐT.770B",
+                manager: "Đ/c Đức Anh",
+                role: "Phụ trách địa bàn",
+                overview: {
+                    investor: "Trung tâm Phát triển quỹ đất tỉnh Đồng Nai",
+                    group: "Dự án nhóm A",
+                    budget: "3.338,66 tỷ đồng",
+                    source: "Ngân sách tỉnh (Đấu giá QSDĐ)",
+                    scale: "Dài 42,58 km - Thu hồi 370,51 ha",
+                    impact: "803 hộ (TĐC dự kiến: 354 hộ)",
+                    location: "Định Quán, Thống Nhất, Cẩm Mỹ, Long Thành, Long Khánh"
+                },
+                stats: { area: "370,51 ha", households: "803 hộ", budget: "3,338 Tỷ", deadline: "2026" },
+                legal: { decision: "17/QĐ-UBND (04/01/2022)", task: "170/QĐ-UBND (26/09/2025)", plan: "KH số 147/KH-TTPTQĐ" },
+                risk: "Lệch ranh bản đồ đấu nối ĐT.763 và Lạc Sơn. Đang điều chỉnh trích lục.",
+                drive: "https://drive.google.com/drive/folders/1BYQKdvsWW1omIbknL9NwYb-Xb0pJTcJA?usp=sharing",
+                scheduleChart: [
+                    { task: "Đo đạc thực địa", start: "T10/2025", end: "T11/2025", type: "done", progress: 100 },
+                    { task: "Nghiệm thu bản đồ", start: "T11/2025", end: "T12/2025", type: "active", progress: 80 },
+                    { task: "Thông báo thu hồi", start: "T01/2026", end: "T01/2026", type: "pending", progress: 0 },
+                    { task: "Kiểm kê đất đai", start: "T02/2026", end: "T04/2026", type: "pending", progress: 0 },
+                    { task: "Hoàn thành GPMB", start: "T01/2026", end: "T12/2026", type: "pending", progress: 0 }
+                ]
+            }
+        };
+
+        const ECOSYSTEM_LINKS = [
+            { title: "Trình Tự Thủ Tục", url: "https://ducanhbkcit.github.io/QuydatXuanLoc_ducanh/", Icon: Icons.ListChecks, color: "text-cyan-400", border: "hover:border-cyan-500", glow: "hover:shadow-cyan-500/50" },
+            { title: "Trợ lý 773/770B", url: "https://notebooklm.google.com/notebook/e89daa9b-b2ab-4629-8fb2-9d64577e4b1f", Icon: Icons.Bot, color: "text-green-400", border: "hover:border-green-500", glow: "hover:shadow-green-500/50" },
+            { title: "Trợ lý TTPTQĐ", url: "https://notebooklm.google.com/notebook/d0e41d74-8c01-4c30-b1aa-8d8824efd7df", Icon: Icons.Building2, color: "text-yellow-400", border: "hover:border-yellow-500", glow: "hover:shadow-yellow-500/50" },
+            { title: "Trợ lý Đất đai", url: "https://notebooklm.google.com/notebook/5cdbc2b5-c953-4d2c-a8f9-3676e0d55dfc", Icon: Icons.Map, color: "text-orange-400", border: "hover:border-orange-500", glow: "hover:shadow-orange-500/50" },
+            { title: "Bộ Công cụ PKT", url: "https://ducanhbkcit.github.io/ducanh.bkcit_hotroPKT/", Icon: Icons.Hammer, color: "text-purple-400", border: "hover:border-purple-500", glow: "hover:shadow-purple-500/50" },
+            { title: "Trợ lý GPT", url: "https://chatgpt.com/g/g-68eda1f8dd8c81919b938d3053c25008-ho-tro-linh-vuc-pkt-ducanh-bkcit", Icon: Icons.Zap, color: "text-teal-400", border: "hover:border-teal-500", glow: "hover:shadow-teal-500/50" },
+        ];
+
+        const STEPS_20_FULL = [
+            { id: 1, name: "Xây dựng Kế hoạch thu hồi đất", host: "TTPTQĐ", support: "UBND Xã", legal: "Điều 87 LĐĐ 2024" },
+            { id: 2, name: "Họp dân, phổ biến chính sách", host: "UBND Xã", support: "MTTQ Xã", legal: "NĐ 151/2025" },
+            { id: 3, name: "Đo đạc, lập bản đồ trích lục", host: "VPĐKĐĐ", support: "UBND Xã", legal: "NĐ 101/2024" },
+            { id: 4, name: "Ban hành Thông báo thu hồi đất", host: "UBND Xã", support: "TTPTQĐ", legal: "Điều 85 LĐĐ 2024" },
+            { id: 5, name: "Kiểm kê đất đai, tài sản", host: "TTPTQĐ", support: "Chủ hộ", legal: "Điều 88 LĐĐ 2024" },
+            { id: 6, name: "Xác nhận nguồn gốc đất (Mẫu 02)", host: "UBND Xã", support: "CC Địa chính", legal: "Điều 11 QĐ 30/2025" },
+            { id: 7, name: "Vận động kiểm đếm (Nếu vướng)", host: "MTTQ Xã", support: "TTPTQĐ", legal: "NĐ 88/2024" },
+            { id: 8, name: "QĐ Kiểm đếm bắt buộc", host: "Chủ tịch Xã", support: "Công an Xã", legal: "Điều 87 LĐĐ 2024" },
+            { id: 9, name: "Xác định giá đất cụ thể", host: "Tư vấn giá", support: "Hội đồng giá", legal: "NĐ 71/2024" },
+            { id: 10, name: "Lập Dự thảo PA Bồi thường", host: "TTPTQĐ", support: "Các phòng ban", legal: "Điều 89 LĐĐ 2024" },
+            { id: 11, name: "Niêm yết công khai PA", host: "UBND Xã", support: "Ban ấp", legal: "Điều 90 LĐĐ 2024" },
+            { id: 12, name: "Lấy ý kiến, đối thoại", host: "TTPTQĐ", support: "UBND Xã", legal: "Điều 90 LĐĐ 2024" },
+            { id: 13, name: "Hoàn chỉnh Phương án", host: "TTPTQĐ", support: "--", legal: "NĐ 88/2024" },
+            { id: 14, name: "Thẩm định Phương án", host: "Phòng TNMT", support: "Hội đồng BT", legal: "QĐ 30/2025" },
+            { id: 15, name: "Phê duyệt PA Bồi thường", host: "UBND Huyện", support: "--", legal: "Luật TCCQĐP 2025" },
+            { id: 16, name: "Ban hành QĐ thu hồi đất", host: "UBND Huyện", support: "--", legal: "Điều 87 LĐĐ 2024" },
+            { id: 17, name: "Chi trả tiền bồi thường", host: "TTPTQĐ", support: "Kho bạc", legal: "Điều 94 LĐĐ 2024" },
+            { id: 18, name: "Bàn giao mặt bằng", host: "Người dân", support: "TTPTQĐ", legal: "--" },
+            { id: 19, name: "Cưỡng chế thu hồi (nếu cần)", host: "Chủ tịch Huyện", support: "Công an", legal: "Điều 89 LĐĐ 2024" },
+            { id: 20, name: "Chỉnh lý biến động/Cấp GCN", host: "VPĐKĐĐ", support: "--", legal: "NĐ 101/2024" },
+        ];
+
+        // --- 3. APP COMPONENT ---
+        function App() {
+            const [currentProject, setCurrentProject] = useState("773");
+            const [activeTab, setActiveTab] = useState("overview");
+            const [isChatOpen, setIsChatOpen] = useState(false);
+            const [stepStatus, setStepStatus] = useState({});
+            const [stepNotes, setStepNotes] = useState({});
+            const [files, setFiles] = useState([
+                { stt: 1, name: "Nguyễn Văn A", map: "15", plot: "102", area: "120.5", type: "ONT", note: "Đủ ĐK TĐC" },
+                { stt: 2, name: "Trần Thị B", map: "15", plot: "103", area: "500.0", type: "CLN", note: "Vắng chủ" },
+            ]);
+
+            const data = PROJECT_DATA[currentProject];
+            const canvasRef = useRef(null);
+
+            // --- CANVAS EFFECT ---
+            useEffect(() => {
+                const canvas = canvasRef.current;
+                const ctx = canvas.getContext('2d');
+                canvas.width = window.innerWidth;
+                canvas.height = 300;
+
+                let particles = [];
+                for(let i=0; i<100; i++) {
+                    particles.push({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height,
+                        len: Math.random() * 40 + 10,
+                        speed: Math.random() * 2 + 1,
+                        opacity: Math.random() * 0.8 + 0.2
+                    });
+                }
+
+                const animate = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    const grd = ctx.createLinearGradient(0, 0, 0, 300);
+                    grd.addColorStop(0, "#991b1b");
+                    grd.addColorStop(0.5, "#ef4444");
+                    grd.addColorStop(1, "#7f1d1d");
+                    ctx.fillStyle = grd;
+                    ctx.fillRect(0,0, canvas.width, canvas.height);
+
+                    ctx.strokeStyle = '#fbbf24';
+                    ctx.lineWidth = 1.5;
+                    particles.forEach(p => {
+                        ctx.globalAlpha = p.opacity;
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p.x, p.y + p.len);
+                        ctx.stroke();
+                        p.y += p.speed;
+                        if(p.y > canvas.height) { p.y = -50; p.x = Math.random() * canvas.width; }
+                    });
+                    requestAnimationFrame(animate);
+                };
+                animate();
+                const handleResize = () => { canvas.width = window.innerWidth; };
+                window.addEventListener('resize', handleResize);
+                return () => window.removeEventListener('resize', handleResize);
+            }, []);
+
+            // --- HANDLERS ---
+            const toggleStep = (id) => setStepStatus(p => ({...p, [id]: ((p[id]||0)+1)%3 }));
+            const updateNote = (id, val) => setStepNotes(p => ({...p, [id]: val }));
+            const addFile = () => setFiles([{ stt: files.length+1, name: "", map: "", plot: "", area: "", type: "", note: "" }, ...files]);
+
+            const getStatusIcon = (status) => {
+                if (status === 2) return <Icons.CheckCircle2 className="text-green-400 drop-shadow-md" size={18} />;
+                if (status === 1) return <Icons.Clock className="text-yellow-400 drop-shadow-md" size={18} />;
+                return <Icons.Circle className="text-slate-600" size={18} />;
+            };
+
+            const getStatusText = (status) => {
+                if (status === 2) return "Đã xong";
+                if (status === 1) return "Đang làm";
+                return "Chưa làm";
+            };
+
+            return (
+                <div className="flex flex-col h-screen bg-[#0f172a] text-slate-200 font-sans overflow-hidden">
+                    
+                    {/* BANNER CAO CẤP */}
+                    <header className="relative h-[280px] shrink-0 shadow-2xl z-20 border-b-4 border-yellow-500 overflow-hidden">
+                        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
+                        <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-4 space-y-6">
+                            <div className="opacity-95 animate-fade-in-up">
+                                <div className="w-20 h-20 border-4 border-yellow-400 rounded-full flex items-center justify-center bg-[#b91c1c] shadow-[0_0_20px_rgba(250,204,21,0.6)] mx-auto">
+                                    <span className="text-yellow-400 font-serif font-black text-3xl">VN</span>
+                                </div>
+                            </div>
+                            <h1 className="text-yellow-300 font-serif font-black text-3xl md:text-5xl uppercase tracking-[0.1em] drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)] w-[95%] leading-normal truncate">
+                                Trung Tâm Phát Triển Quỹ Đất Tỉnh Đồng Nai
+                            </h1>
+                            <h2 className="text-white font-serif font-bold text-2xl md:text-3xl uppercase tracking-wider w-[70%] leading-normal truncate drop-shadow-md border-t border-yellow-400/50 pt-4">
+                                Chi Nhánh Xuân Lộc
+                            </h2>
+                        </div>
+                    </header>
+
+                    <div className="flex flex-1 overflow-hidden">
+                        {/* SIDEBAR */}
+                        <nav className="w-80 bg-slate-900/95 border-r border-slate-700 flex flex-col shrink-0 z-10 shadow-2xl overflow-y-auto custom-scrollbar">
+                            <div className="p-6 space-y-4 mt-4">
+                                {[
+                                    { id: 'overview', Icon: Icons.Activity, label: 'Tổng Quan Dự Án' },
+                                    { id: 'progress', Icon: Icons.Layers, label: 'Tiến độ & Thực hiện' },
+                                    { id: 'files', Icon: Icons.HardDrive, label: 'Hồ sơ & Tài liệu' },
+                                ].map(item => (
+                                    <button
+                                        key={item.id}
+                                        onClick={() => setActiveTab(item.id)}
+                                        className={`w-full flex items-center gap-4 px-5 py-4 rounded-xl transition-all duration-300 text-sm font-bold shadow-lg ${
+                                            activeTab === item.id 
+                                            ? 'bg-gradient-to-r from-[#b91c1c] to-[#991b1b] text-yellow-300 border-l-4 border-yellow-400 shadow-[0_0_15px_rgba(220,38,38,0.5)] transform scale-105' 
+                                            : 'bg-slate-800/50 text-slate-400 hover:bg-slate-800 hover:text-white border border-slate-700'
+                                        }`}
+                                    >
+                                        <item.Icon size={22} />
+                                        {item.label}
+                                    </button>
+                                ))}
+                            </div>
+                            
+                            {/* ECOSYSTEM LINKS */}
+                            <div className="mt-auto p-4 border-t border-slate-700 bg-slate-900">
+                                <div className="text-[10px] text-slate-500 uppercase font-black text-center tracking-widest mb-3">Hệ sinh thái</div>
+                                <div className="space-y-2 overflow-y-auto max-h-[250px]">
+                                    {ECOSYSTEM_LINKS.map((link, index) => (
+                                        <a 
+                                            key={index}
+                                            href={link.url} 
+                                            target="_blank" 
+                                            rel="noreferrer"
+                                            className={`flex items-center gap-3 text-xs text-slate-300 bg-slate-800/50 hover:bg-slate-800 p-2.5 rounded-lg transition-all duration-300 border border-slate-700/50 hover:scale-105 hover:-translate-y-1 shadow-md ${link.border} ${link.glow} group`}
+                                        >
+                                            <link.Icon size={16} className={`${link.color} group-hover:animate-pulse`}/> 
+                                            <span className="font-semibold">{link.title}</span>
+                                            <Icons.ExternalLink size={12} className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity text-slate-500"/>
+                                        </a>
+                                    ))}
+                                </div>
+                            </div>
+                        </nav>
+
+                        {/* MAIN */}
+                        <main className="flex-1 overflow-y-auto p-8 bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a]">
+                            
+                            {/* CONTROL */}
+                            <div className="mb-8 flex justify-between items-center bg-slate-800/60 p-5 rounded-2xl border border-slate-600/50 backdrop-blur-xl shadow-2xl glass-panel">
+                                <div className="flex items-center gap-5">
+                                    <div className="bg-gradient-to-br from-red-600 to-red-800 p-3 rounded-xl text-white shadow-lg border border-red-500"><Icons.BarChart2 size={28} /></div>
+                                    <div>
+                                        <p className="text-[10px] text-slate-400 uppercase font-black tracking-widest mb-1">Dự án đang kích hoạt</p>
+                                        <h2 className="text-2xl font-bold text-white tracking-wide">{data.name}</h2>
+                                    </div>
+                                </div>
+                                <div className="relative group">
+                                    <select 
+                                        value={currentProject} 
+                                        onChange={(e) => setCurrentProject(e.target.value)} 
+                                        className="appearance-none bg-slate-900 border border-slate-500 text-yellow-400 font-bold py-3 pl-6 pr-12 rounded-xl focus:outline-none focus:ring-2 focus:ring-yellow-500 cursor-pointer shadow-inner text-sm hover:bg-slate-800 transition-colors"
+                                    >
+                                        <option value="773">DỰ ÁN ĐT.773</option>
+                                        <option value="770B">DỰ ÁN ĐT.770B</option>
+                                    </select>
+                                    <Icons.ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-yellow-500 pointer-events-none" size={16}/>
+                                </div>
+                            </div>
+
+                            <div className="animate-fade-in-up">
+                                
+                                {/* --- TAB: TỔNG QUAN --- */}
+                                {activeTab === 'overview' && (
+                                    <div className="space-y-8">
+                                        {/* KPI */}
+                                        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                                            {[
+                                                { l: "Tổng mức đầu tư", v: data.overview.budget, Icon: Icons.DollarSign, c: "text-yellow-400", b: "border-yellow-500" },
+                                                { l: "Diện tích thu hồi", v: data.stats.area, Icon: Icons.Map, c: "text-blue-400", b: "border-blue-500" },
+                                                { l: "Số hộ ảnh hưởng", v: data.overview.impact, Icon: Icons.Users, c: "text-green-400", b: "border-green-500" },
+                                                { l: "Địa bàn", v: "03 Huyện/TP", Icon: Icons.MapPin, c: "text-red-400", b: "border-red-500" },
+                                            ].map((k, i) => (
+                                                <div key={i} className={`bg-slate-800/40 p-6 rounded-2xl border-t-4 ${k.b} shadow-xl backdrop-blur-md hover:-translate-y-2 transition-transform duration-300 group`}>
+                                                    <div className="flex justify-between items-start">
+                                                        <div>
+                                                            <p className="text-[10px] text-slate-400 uppercase font-black tracking-wider mb-2 group-hover:text-white transition-colors">{k.l}</p>
+                                                            <h3 className={`text-2xl font-bold ${k.c}`}>{k.v}</h3>
+                                                        </div>
+                                                        <k.Icon className={`${k.c} opacity-70 group-hover:opacity-100 transition-opacity`} size={32}/>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {/* INTRODUCTION BLOCK */}
+                                        <div className="bg-slate-800/40 p-8 rounded-2xl border border-slate-600/50 shadow-xl backdrop-blur-md relative overflow-hidden">
+                                            <div className="absolute top-0 right-0 p-4 opacity-10"><Icons.Building2 size={120} className="text-white"/></div>
+                                            <h3 className="text-yellow-400 font-bold text-lg mb-6 flex items-center gap-3 uppercase tracking-wide border-b border-slate-700 pb-3 relative z-10">
+                                                <Icons.Building2 size={24}/> Tổng quan Chi nhánh Xuân Lộc
+                                            </h3>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm leading-relaxed text-slate-300 relative z-10">
+                                                <div>
+                                                    <div className="mb-5">
+                                                        <h4 className="text-white font-bold mb-2 flex items-center gap-2"><Icons.MapPin size={16} className="text-red-400"/> Vị trí & Chức năng</h4>
+                                                        <p className="pl-6 border-l-2 border-slate-600">Chi nhánh Xuân Lộc đóng vai trò quan trọng trong việc triển khai các dự án phát triển kinh tế-xã hội tại địa phương. Hoạt động theo mô hình đơn vị sự nghiệp công lập, trực thuộc Trung tâm PTQĐ tỉnh Đồng Nai.</p>
+                                                    </div>
+                                                    <div>
+                                                        <h4 className="text-white font-bold mb-2 flex items-center gap-2"><Icons.ListChecks size={16} className="text-blue-400"/> Nhiệm vụ cốt lõi</h4>
+                                                        <p className="pl-6 border-l-2 border-slate-600">Tổ chức thực hiện bồi thường, hỗ trợ, tái định cư; quản lý, khai thác và phát triển quỹ đất; tổ chức đấu giá quyền sử dụng đất.</p>
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <div className="mb-5">
+                                                        <h4 className="text-white font-bold mb-2 flex items-center gap-2"><Icons.Users size={16} className="text-green-400"/> Vai trò thực hiện</h4>
+                                                        <p className="pl-6 border-l-2 border-slate-600">Thông qua Tổ Bồi thường - Giải phóng mặt bằng, Chi nhánh là cơ quan tham mưu và tổ chức thực hiện trực tiếp các phương án bồi thường chi tiết.</p>
+                                                    </div>
+                                                    <div>
+                                                        <h4 className="text-white font-bold mb-2 flex items-center gap-2"><Icons.Activity size={16} className="text-yellow-400"/> Bối cảnh hoạt động</h4>
+                                                        <p className="pl-6 border-l-2 border-slate-600">Là một phần của chiến lược tái cấu trúc mạnh mẽ của Tỉnh, nhằm giải quyết các điểm nghẽn về mặt bằng, đẩy nhanh tiến độ dự án trọng điểm.</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* DETAILED INFO & CHART */}
+                                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                                            <div className="lg:col-span-2 bg-slate-800/40 p-8 rounded-2xl border border-slate-600/50 shadow-xl backdrop-blur-md">
+                                                <h3 className="text-yellow-400 font-bold text-lg mb-6 border-b border-slate-600/50 pb-4 flex items-center gap-3">
+                                                    <Icons.FileText size={22}/> Chi tiết Dự án
+                                                </h3>
+                                                <div className="grid grid-cols-2 gap-6 text-sm text-slate-300">
+                                                    <div><p className="font-bold text-white mb-1">Chủ đầu tư:</p><p className="text-slate-400">{data.overview.investor}</p></div>
+                                                    <div><p className="font-bold text-white mb-1">Nhóm dự án:</p><p className="text-slate-400">{data.overview.group}</p></div>
+                                                    <div><p className="font-bold text-white mb-1">Quy mô tuyến:</p><p className="text-slate-400">{data.overview.scale}</p></div>
+                                                    <div><p className="font-bold text-white mb-1">Nguồn vốn:</p><p className="text-slate-400">{data.overview.source}</p></div>
+                                                    <div className="col-span-2 mt-2 p-4 bg-slate-900/60 rounded-xl border border-slate-700">
+                                                        <p className="font-bold text-blue-400 mb-2 flex items-center gap-2"><Icons.MapPin size={16}/> Phạm vi địa lý:</p>
+                                                        <p className="leading-relaxed">{data.overview.location}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="lg:col-span-1 space-y-6">
+                                                <div className="bg-slate-800/40 p-6 rounded-2xl border border-slate-600/50 shadow-xl backdrop-blur-md">
+                                                    <h3 className="text-white font-bold text-sm mb-4 flex items-center gap-2">
+                                                        <Icons.TrendingUp size={18} className="text-green-400"/> Tiến độ thực hiện
+                                                    </h3>
+                                                    <div className="space-y-3">
+                                                        {data.scheduleChart.slice(0,3).map((t, idx) => (
+                                                            <div key={idx}>
+                                                                <div className="flex justify-between text-[10px] text-slate-400 mb-1">
+                                                                    <span>{t.task}</span>
+                                                                    <span>{t.progress}%</span>
+                                                                </div>
+                                                                <div className="h-2 bg-slate-700 rounded-full overflow-hidden">
+                                                                    <div className="h-full bg-gradient-to-r from-blue-500 to-green-400" style={{width: `${t.progress > 0 ? t.progress : 5}%`}}></div>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                    <div className="text-center mt-4">
+                                                        <button onClick={() => setActiveTab('progress')} className="text-xs text-yellow-400 hover:text-white underline">Xem chi tiết</button>
+                                                    </div>
+                                                </div>
+
+                                                <div className="bg-red-900/10 border border-red-500/30 p-5 rounded-2xl shadow-inner">
+                                                    <h3 className="text-red-400 font-bold text-sm mb-2 flex items-center gap-2">
+                                                        <Icons.AlertTriangle size={18}/> RỦI RO TRỌNG YẾU
+                                                    </h3>
+                                                    <p className="text-red-200 text-xs leading-relaxed">{data.risk}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* --- TAB: TIẾN ĐỘ & THỰC HIỆN --- */}
+                                {activeTab === 'progress' && (
+                                    <div className="space-y-8">
+                                        {/* 1. CHART */}
+                                        <div className="bg-slate-800/40 p-8 rounded-2xl border border-slate-600/50 shadow-2xl backdrop-blur-md">
+                                            <div className="flex justify-between items-center mb-8 border-b border-slate-600/50 pb-4">
+                                                <h3 className="text-yellow-400 font-bold text-xl flex items-center gap-3 uppercase tracking-wide">
+                                                    <Icons.Calendar size={24}/> I. Biểu đồ Tiến độ Dự kiến
+                                                </h3>
+                                                <span className="bg-slate-900 text-slate-400 text-xs px-3 py-1 rounded-full border border-slate-700 font-mono">2025 - 2027</span>
+                                            </div>
+                                            
+                                            <div className="relative pt-6 pb-2">
+                                                <div className="absolute top-0 left-[25%] right-0 h-full border-l border-slate-700/50"></div>
+                                                <div className="flex text-xs text-slate-500 font-mono pl-[25%] pr-4 justify-between uppercase tracking-widest mb-4">
+                                                    <span>2025</span><span>2026</span><span>2027</span>
+                                                </div>
+
+                                                {data.scheduleChart.map((task, idx) => (
+                                                    <div key={idx} className="flex items-center gap-4 mb-4 group">
+                                                        <div className="w-[25%] text-right pr-4">
+                                                            <span className={`font-bold text-sm block ${task.type === 'active' ? 'text-yellow-400' : 'text-slate-300'}`}>{task.task}</span>
+                                                            <span className="text-[10px] text-slate-500">{task.start} - {task.end}</span>
+                                                        </div>
+                                                        <div className="flex-1 h-8 bg-slate-700/30 rounded-lg relative overflow-hidden">
+                                                            <div 
+                                                                className={`absolute top-1 bottom-1 rounded-md shadow-lg transition-all duration-1000 flex items-center px-2 ${
+                                                                    task.type === 'active' ? 'bg-gradient-to-r from-yellow-600 to-yellow-400' :
+                                                                    task.type === 'done' ? 'bg-gradient-to-r from-green-600 to-green-400' :
+                                                                    'bg-gradient-to-r from-blue-900 to-blue-700 opacity-60'
+                                                                }`}
+                                                                style={{
+                                                                    left: task.left || '0%', 
+                                                                    width: task.width || '10%'
+                                                                }}
+                                                            >
+                                                                <span className="text-[10px] text-black font-bold whitespace-nowrap">{task.progress > 0 ? `${task.progress}%` : 'Chờ'}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        {/* 2. TABLE 20 STEPS */}
+                                        <div className="bg-slate-800/40 p-0 rounded-2xl border border-slate-600/50 shadow-2xl backdrop-blur-md overflow-hidden">
+                                            <div className="p-6 bg-slate-900/80 border-b border-slate-600/50 flex justify-between items-center">
+                                                <h3 className="text-xl font-bold text-blue-400 uppercase flex items-center gap-3 tracking-wide">
+                                                    <Icons.ListChecks size={24}/> II. Trình tự 20 Bước (NĐ 151/2025)
+                                                </h3>
+                                                <div className="flex gap-4">
+                                                    <div className="flex items-center gap-2 text-xs font-bold text-slate-500"><Icons.Circle size={12}/> Chưa</div>
+                                                    <div className="flex items-center gap-2 text-xs font-bold text-yellow-400"><Icons.Clock size={12}/> Đang</div>
+                                                    <div className="flex items-center gap-2 text-xs font-bold text-green-400"><Icons.CheckCircle2 size={12}/> Xong</div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div className="overflow-x-auto max-h-[600px] scrollbar-thin scrollbar-thumb-slate-600">
+                                                <table className="w-full text-left text-sm border-collapse">
+                                                    <thead className="bg-slate-950 text-xs uppercase text-slate-400 sticky top-0 z-10 shadow-lg">
+                                                        <tr>
+                                                            <th className="p-5 border-r border-slate-700 w-16 text-center">TT</th>
+                                                            <th className="p-5 border-r border-slate-700">Nội dung công việc</th>
+                                                            <th className="p-5 border-r border-slate-700 w-[15%]">Chủ trì</th>
+                                                            <th className="p-5 border-r border-slate-700 w-[15%]">Phối hợp</th>
+                                                            <th className="p-5 border-r border-slate-700 w-[15%]">Căn cứ</th>
+                                                            <th className="p-5 border-r border-slate-700 w-36 text-center">Tiến độ</th>
+                                                            <th className="p-5 w-[20%]">Ghi chú</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-slate-700 text-slate-300 bg-slate-900/20">
+                                                        {STEPS_20_FULL.map((step) => {
+                                                            const status = stepStatus[step.id] || 0;
+                                                            return (
+                                                                <tr key={step.id} className={`hover:bg-slate-700/30 transition-colors ${status === 2 ? 'bg-green-900/10' : ''}`}>
+                                                                    <td className="p-5 border-r border-slate-700 text-center font-bold text-slate-500">{step.id}</td>
+                                                                    <td className="p-5 border-r border-slate-700 font-medium text-white">{step.name}</td>
+                                                                    <td className="p-5 border-r border-slate-700 text-blue-300 font-bold">{step.host}</td>
+                                                                    <td className="p-5 border-r border-slate-700 text-slate-400 italic">{step.support}</td>
+                                                                    <td className="p-5 border-r border-slate-700 text-xs text-yellow-500 font-mono">{step.legal}</td>
+                                                                    <td className="p-5 border-r border-slate-700 text-center cursor-pointer select-none" onClick={() => toggleStep(step.id)}>
+                                                                        <div className={`flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg border transition-all duration-300 ${
+                                                                            status === 2 ? 'border-green-500/50 bg-green-500/20 text-green-400 shadow-[0_0_10px_rgba(74,222,128,0.2)]' :
+                                                                            status === 1 ? 'border-yellow-500/50 bg-yellow-500/20 text-yellow-400 shadow-[0_0_10px_rgba(250,204,21,0.2)]' :
+                                                                            'border-slate-700 bg-slate-800 text-slate-600'
+                                                                        }`}>
+                                                                            {getStatusIcon(status)}
+                                                                            <span className="text-[10px] font-bold uppercase tracking-wider">{getStatusText(status)}</span>
+                                                                        </div>
+                                                                    </td>
+                                                                    <td className="p-5 relative group">
+                                                                        <input className="bg-transparent border-b border-transparent group-hover:border-slate-500 focus:border-yellow-500 outline-none w-full text-sm text-slate-300 placeholder-slate-600 transition-all" placeholder="Ghi chú..." value={stepNotes[step.id] || ""} onChange={(e) => updateNote(step.id, e.target.value)}/>
+                                                                        <Icons.Edit3 className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity" size={14}/>
+                                                                    </td>
+                                                                </tr>
+                                                            );
+                                                        })}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* --- TAB: FILES --- */}
+                                {activeTab === 'files' && (
+                                    <div className="bg-slate-800/40 rounded-2xl border border-slate-600/50 overflow-hidden shadow-2xl backdrop-blur-md">
+                                        <div className="p-6 border-b border-slate-600/50 flex justify-between items-center bg-slate-900/50">
+                                            <h3 className="text-xl font-bold text-green-400 uppercase flex items-center gap-3 tracking-wide">
+                                                <Icons.HardDrive size={24}/> Quản lý Hồ sơ
+                                            </h3>
+                                            <a href={data.drive} target="_blank" className="flex items-center gap-2 bg-gradient-to-r from-yellow-600 to-yellow-500 hover:from-yellow-500 hover:to-yellow-400 text-white px-5 py-2.5 rounded-lg text-sm font-bold shadow-lg transition-all transform hover:scale-105">
+                                                <Icons.ExternalLink size={18}/> Mở Drive Gốc
+                                            </a>
+                                        </div>
+                                        <div className="overflow-x-auto">
+                                            <table className="w-full text-left text-sm whitespace-nowrap">
+                                                <thead className="bg-slate-950 text-xs uppercase text-slate-400">
+                                                    <tr>
+                                                        <th className="p-5">STT</th>
+                                                        <th className="p-5">Tên Chủ Hộ</th>
+                                                        <th className="p-5 text-center">Tờ</th>
+                                                        <th className="p-5 text-center">Thửa</th>
+                                                        <th className="p-5 text-right">Diện Tích (m²)</th>
+                                                        <th className="p-5 text-center">Loại</th>
+                                                        <th className="p-5">Ghi Chú</th>
+                                                        <th className="p-5 text-center">Thao tác</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-slate-700 text-slate-300">
+                                                    {files.map((f, i) => (
+                                                        <tr key={f.stt} className="hover:bg-slate-700/30 transition-colors">
+                                                            <td className="p-5 text-center text-slate-500">{i+1}</td>
+                                                            <td className="p-5 font-bold text-white">{f.name || <input className="bg-transparent border-b border-slate-600 w-full outline-none" placeholder="Nhập tên..."/>}</td>
+                                                            <td className="p-5 text-center font-mono text-yellow-500">{f.map || <input className="bg-transparent border-b border-slate-600 w-12 text-center outline-none" placeholder="0"/>}</td>
+                                                            <td className="p-5 text-center font-mono text-yellow-500">{f.plot || <input className="bg-transparent border-b border-slate-600 w-12 text-center outline-none" placeholder="0"/>}</td>
+                                                            <td className="p-5 text-right font-mono">{f.area || <input className="bg-transparent border-b border-slate-600 w-24 text-right outline-none" placeholder="0.0"/>}</td>
+                                                            <td className="p-5 text-center">{f.type || <input className="bg-transparent border-b border-slate-600 w-16 text-center outline-none" placeholder="ONT"/>}</td>
+                                                            <td className="p-5 italic text-slate-400">{f.note || <input className="bg-transparent border-b border-slate-600 w-full outline-none" placeholder="Ghi chú..."/>}</td>
+                                                            <td className="p-5 text-center"><button className="text-slate-500 hover:text-red-500 transition-colors"><Icons.Trash2 size={18}/></button></td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div className="p-4 bg-slate-900/30 border-t border-slate-600/50">
+                                            <button onClick={addFile} className="w-full py-3 border-2 border-dashed border-slate-600 text-slate-400 hover:text-yellow-400 hover:border-yellow-500 rounded-xl flex items-center justify-center font-bold gap-2 transition-all duration-300 hover:bg-slate-800/50">
+                                                <Icons.Plus size={20}/> Thêm Dòng Mới
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                            </div>
+
+                            {/* --- FOOTER CHUYÊN NGHIỆP --- */}
+                            <footer className="mt-16 pt-8 border-t border-slate-700 text-center pb-4">
+                                <div className="flex flex-col items-center gap-3 mb-6">
+                                    <p className="font-black text-slate-400 uppercase tracking-[0.2em] text-sm">Trung Tâm Phát Triển Quỹ Đất - Chi Nhánh Xuân Lộc</p>
+                                    <div className="flex items-center gap-3 text-slate-300 bg-slate-800/80 px-6 py-2 rounded-full border border-slate-600 shadow-lg backdrop-blur-sm hover:border-yellow-500 transition-colors cursor-default">
+                                        <Icons.MapPin size={16} className="text-red-500"/>
+                                        <span className="font-medium text-sm">Số 01 Phan Bội Châu, xã Xuân Lộc, tỉnh Đồng Nai</span>
+                                    </div>
+                                </div>
+                                <div className="flex justify-center items-center gap-2 text-xs text-slate-600 font-mono">
+                                    <span>Product by</span>
+                                    <span className="text-yellow-600 font-bold">ducanh.bkcit</span>
+                                    <span>•</span>
+                                    <span>Hệ thống Quản trị Dự án Thông minh V12.0</span>
+                                </div>
+                            </footer>
+
+                        </main>
+                    </div>
+
+                    {/* AI WIDGET */}
+                    <div className="fixed bottom-8 right-8 z-50">
+                        {isChatOpen && (
+                            <div className="bg-slate-900 border border-slate-600 w-[350px] h-[450px] rounded-2xl shadow-2xl flex flex-col mb-4 animate-fade-in-up overflow-hidden">
+                                <div className="bg-gradient-to-r from-red-900 to-red-800 p-4 flex justify-between items-center border-b border-red-700/50">
+                                    <span className="font-bold text-white text-sm flex items-center gap-2"><Icons.Users size={18}/> Trợ lý Pháp lý</span>
+                                    <button onClick={() => setIsChatOpen(false)} className="text-white hover:text-yellow-400 transition-colors"><Icons.X size={18}/></button>
+                                </div>
+                                <div className="flex-1 p-4 overflow-y-auto space-y-4 bg-slate-900/50">
+                                    <div className="flex gap-3">
+                                        <div className="w-8 h-8 rounded-full bg-yellow-600 flex-shrink-0 flex items-center justify-center text-white font-bold text-xs">AI</div>
+                                        <div className="bg-slate-800 text-slate-200 p-3 rounded-2xl rounded-tl-none border border-slate-700 text-xs leading-relaxed shadow-sm">
+                                            Hệ thống đã cập nhật dữ liệu từ file <b>"dự kiến tiến độ.docx"</b> và <b>NĐ 151/2025</b>. Mời đồng chí đặt câu hỏi về tiến độ 773 hoặc 770B.
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="p-3 border-t border-slate-700 flex gap-2 bg-slate-800">
+                                    <input className="flex-1 bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-yellow-500 transition-colors" placeholder="Nhập câu hỏi..."/>
+                                    <button className="bg-yellow-600 text-white p-2 rounded-xl hover:bg-yellow-500 transition-colors shadow-md"><Icons.Send size={16}/></button>
+                                </div>
+                            </div>
+                        )}
+                        <button onClick={() => setIsChatOpen(!isChatOpen)} className="bg-gradient-to-br from-yellow-500 to-yellow-600 w-14 h-14 rounded-full flex items-center justify-center text-white shadow-2xl hover:scale-110 transition-transform border-2 border-white/20 group">
+                            <Icons.MessageSquare size={28} className="group-hover:rotate-12 transition-transform"/>
+                        </button>
+                    </div>
+
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
